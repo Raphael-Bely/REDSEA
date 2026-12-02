@@ -354,7 +354,11 @@ export async function createBottle(options: BottleOptions): Promise<BottleContro
     shadowMat.opacity = causticMat.opacity = 1 - nightK;
     shadow.visible = caustic.visible = nightK < 1;
     const wasFree = free;
-    free = n >= 0.999 && Math.abs(pose.x) < 0.002 && Math.abs(pose.y) < 0.002;
+    // Hystérésis : la manipulation s'ouvre dès que la nuit est bien installée et que la bouteille est
+    // (presque) au centre, et ne se referme que quand elle en sort franchement. Avant, il fallait être
+    // pile à n = 1 : avec le lissage du scroll, la fenêtre se réduisait à un point précis de la page.
+    const centred = free ? 0.12 : 0.03;
+    free = n >= (free ? 0.55 : 0.85) && Math.abs(pose.x) < centred && Math.abs(pose.y) < centred;
     if (free) {
       // Inertie de rotation après le lâcher, rotation automatique sur l'axe de la bouteille.
       if (!freeDrag || freeDrag.mode !== 'rot') {
@@ -408,8 +412,17 @@ export async function createBottle(options: BottleOptions): Promise<BottleContro
     update(dt, now);
     draw();
   };
+  // Veille : arrêtée depuis plus de 2 s (bouteille sortie de l'écran, onglet caché, lecture du devis),
+  // la scène rend ses tampons de rendu au système. Ils sont recréés à l'identique au retour.
+  let parkTimer = 0;
+  let parked = false;
   const start = () => {
     if (running) return;
+    window.clearTimeout(parkTimer);
+    if (parked) {
+      parked = false;
+      resize();
+    }
     running = true;
     previous = performance.now();
     raf = requestAnimationFrame(frame);
@@ -417,6 +430,12 @@ export async function createBottle(options: BottleOptions): Promise<BottleContro
   const stop = () => {
     running = false;
     cancelAnimationFrame(raf);
+    window.clearTimeout(parkTimer);
+    parkTimer = window.setTimeout(() => {
+      if (running) return;
+      parked = true;
+      emu.park();
+    }, 2000);
   };
 
   // ---- Boîte englobante à l'écran (zone de drag + curseur) ----
@@ -472,7 +491,10 @@ export async function createBottle(options: BottleOptions): Promise<BottleContro
     pose,
     start,
     stop,
-    resize,
+    // En veille, on ne recrée rien : `start()` recadrera au retour.
+    resize: () => {
+      if (!parked) resize();
+    },
     getScreenRect,
     setBackdrop(r, g, b) {
       emu.setBackdrop(r, g, b);
@@ -587,6 +609,7 @@ export async function createBottle(options: BottleOptions): Promise<BottleContro
     },
     dispose() {
       stop();
+      window.clearTimeout(parkTimer);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       emu.dispose();
     },

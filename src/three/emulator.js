@@ -487,7 +487,9 @@ function capTextures(pts){
     dr.data[o]=255;dr.data[o+1]=Math.min(255,(RG[iy]+.30*d)*255);dr.data[o+2]=255;dr.data[o+3]=255;
     dc.data[o]=222*ao;dc.data[o+1]=172*ao;dc.data[o+2]=84*ao;dc.data[o+3]=255;}
   xn.putImageData(dn,0,0);xr.putImageData(dr,0,0);xc.putImageData(dc,0,0);
-  const tx=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
+  // Une fois la texture envoyée à la carte graphique, le canvas source (4 Mo chacun) ne sert plus : on le vide.
+  const tx=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(srgb)t.colorSpace=THREE.SRGBColorSpace;
+    t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=0};return t};
   return{normal:tx(cn),rm:tx(cr),map:tx(cc,true)};
 }
 const capTex=capTextures(capPts);
@@ -813,9 +815,14 @@ function setLabel(src,frontU,cropped){
 }
 
 const _db=new THREE.Vector2(),_t=new THREE.Vector3(),_nl=new THREE.Vector3();
+// Le tampon du reflet (sol d'eau) ne sert que la nuit : il n'est alloué à sa vraie taille qu'à ce moment-là.
+let reflW=2,reflH=2;
+function fitRefl(){const on=night>0,w=on?reflW:4,h=on?reflH:4;if(rtRefl.width!==w||rtRefl.height!==h)rtRefl.setSize(w,h);}
 function resize(w,h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   renderer.getDrawingBufferSize(_db);if(rt)rt.setSize(_db.x,_db.y);
-  const rw=Math.max(2,Math.round(_db.x*.7)),rh=Math.max(2,Math.round(_db.y*.7));rtRefl.setSize(rw,rh);FU.uReflPx.value.set(1/rw,1/rh);}
+  reflW=Math.max(2,Math.round(_db.x*.7));reflH=Math.max(2,Math.round(_db.y*.7));fitRefl();FU.uReflPx.value.set(1/reflW,1/reflH);}
+/** Veille : rend au système les tampons de rendu (canvas compris). `resize()` les recrée à l'identique. */
+function park(){if(rt)rt.setSize(4,4);rtRefl.setSize(4,4);renderer.setSize(1,1,false);}
 /** Un pas de simulation : liquide (plan + vagues + bulles) et condensation. */
 function step(dt){
   floorClamp();
@@ -847,6 +854,7 @@ function render(){
   backMesh.matrix.copy(liquid.matrixWorld);backMesh.matrixWorldNeedsUpdate=true;
   renderer.setClearColor(0x000000,0);
   floor.visible=false;
+  fitRefl();
   if(night>0){
     // caméra retournée sous le sol : même objectif, même décentrement (inversé en hauteur)
     camera.getWorldDirection(_fw);
@@ -873,9 +881,11 @@ function dispose(){
   scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const m=o.material;
     for(const mm of Array.isArray(m)?m:m?[m]:[]){for(const v of Object.values(mm))if(v&&v.isTexture)v.dispose();mm.dispose()}});
   waveTex.dispose();mistTex.dispose();if(rt)rt.dispose();rtRefl.dispose();if(scene.environment)scene.environment.dispose();renderer.dispose();
+  // Le contexte WebGL est rendu tout de suite (sinon le navigateur le garde jusqu'au prochain ramasse-miettes).
+  renderer.forceContextLoss();
 }
 syncPhysics();
-return {renderer,scene,camera,pivot,group,step,render,resize,setLabel,setBackdrop,setNight,dispose,HULL,HTOP,CY,R,FLOOR_Y,
+return {renderer,scene,camera,pivot,group,step,render,resize,park,setLabel,setBackdrop,setNight,dispose,HULL,HTOP,CY,R,FLOOR_Y,
   compile:()=>renderer.compileAsync(scene,camera),
   /** Remet le liquide et la condensation au repos (nouvelle bouteille). */
   rest(){liq.n.set(0,1,0);liq.w.set(0,0,0);prevW.set(0,0,0);wh.fill(0);wv.fill(0);waveReady=false;wet.init=false;bub.forEach(b=>b.r=0);fly.forEach(f=>f.r=0);syncPhysics();}};

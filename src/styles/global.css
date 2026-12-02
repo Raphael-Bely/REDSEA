@@ -360,6 +360,48 @@ textarea {
   transform: scaleX(0.35);
 }
 
+/* Bouton « Commander » : ouvre la web app de click & collect. Pastille pleine, c'est l'action principale. */
+.site-header__order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition:
+    background-color 0.35s var(--ease-soft),
+    color 0.35s var(--ease-soft);
+}
+
+.site-header__order svg {
+  transition: transform 0.45s var(--ease-out);
+}
+
+.site-header[data-theme='light'] .site-header__order:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--cream);
+}
+
+.site-header[data-theme='dark'] .site-header__order:hover {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: var(--red);
+}
+
+.site-header__order:hover svg {
+  transform: translate(2px, -2px);
+}
+
+/* Petit écran : le bouton reste, le lien « devis » se replie (la section devis est en bas de page). */
+@media (max-width: 560px) {
+  .site-header__cta {
+    display: none;
+  }
+}
+
 /* ---------- Loader ---------- */
 .loader {
   position: fixed;

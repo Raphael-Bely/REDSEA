@@ -252,6 +252,7 @@ async function mountBottle(onProgress: (ratio: number) => void): Promise<BottleC
       if (visible) bottle.start();
       else {
         bottle.stop();
+        hit.classList.remove('is-free');
         hit.style.width = '0px';
         hit.style.height = '0px';
         lastRect = '';
@@ -266,6 +267,7 @@ async function mountBottle(onProgress: (ratio: number) => void): Promise<BottleC
     bottle.pose.spin = pose.spin + intro.spin;
     const m = backdrop.mix;
     bottle.setBackdrop(CREAM.r + (RED.r - CREAM.r) * m, CREAM.g + (RED.g - CREAM.g) * m, CREAM.b + (RED.b - CREAM.b) * m);
+    hit.classList.toggle('is-free', bottle.isFree());
     const rect = bottle.getScreenRect();
     if (!rect) return;
     const signature = `${rect.left.toFixed(0)}|${rect.top.toFixed(0)}|${rect.width.toFixed(0)}|${rect.height.toFixed(0)}`;
@@ -284,19 +286,22 @@ async function mountBottle(onProgress: (ratio: number) => void): Promise<BottleC
       const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
       fresh.classList.remove('is-ready');
       fresh.style.visibility = 'hidden'; // la boucle ci-dessus l'affiche si la bouteille est à l'écran
+      // L'ancienne bouteille est libérée AVANT de construire la nouvelle : le rideau couvre l'écran
+      // pendant l'échange, et on n'a jamais deux contextes WebGL (deux jeux de textures) en mémoire.
+      bottle.stop();
+      bottle.dispose();
       canvas.after(fresh);
+      canvas.remove();
+      canvas = fresh;
       let next: BottleController;
       try {
         next = await build(fresh);
       } catch (error) {
-        fresh.remove();
-        console.warn('[REDSEA] Étiquette de l’autre édition indisponible : bouteille inchangée.', error);
+        console.warn('[REDSEA] Bouteille de l’autre édition indisponible : image de secours.', error);
+        showFallback(() => {});
         return;
       }
-      bottle.dispose();
-      canvas.remove();
       bottle = next;
-      canvas = fresh;
       canvas.classList.add('is-ready');
       running = false;
       lastRect = '';

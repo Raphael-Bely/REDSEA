@@ -26,6 +26,10 @@ export const seo = {
 
 export const nav = {
   quoteLabel: 'Demander un devis',
+  // Web app de click & collect (hébergée à part) : commander en ligne, retirer en point relais.
+  orderLabel: 'Commander',
+  orderUrl: 'https://app.redsea-bissap.fr',
+  orderTitle: 'Commander en ligne et retirer dans un point relais',
 } as const;
 
 export const hero = {

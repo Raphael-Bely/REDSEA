@@ -123,6 +123,15 @@ html.has-scenes[data-bottle='3d'] .night {
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * Simulateur (nuit) : la bouteille tourne dans tous les sens. Sans ceci, un glissement vertical du doigt
+ * est pris par le navigateur pour un défilement : la page descend et la rotation est annulée.
+ * On défile en posant le doigt à côté de la bouteille.
+ */
+.stage__hit.is-free {
+  touch-action: none;
+}
+
 .stage__hit:active {
   cursor: grabbing;
 }
