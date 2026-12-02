@@ -90,7 +90,10 @@ const editions: PaletteName[] = ['classique', 'noir'];
             ))
           }
         </div>
-        <a class="site-header__cta label" href={quoteHref}>{nav.quoteLabel}</a>
+        <a class="site-header__cta label" href={quoteHref} aria-label={nav.quoteLabel}>
+          <span class="site-header__cta-full">{nav.quoteLabel}</span>
+          <span class="site-header__cta-short" aria-hidden="true">{nav.quoteShort}</span>
+        </a>
         <a class="site-header__order label" href={nav.orderUrl} title={nav.orderTitle}>
           {nav.orderLabel}
           <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 9 9 3M4.2 3H9v4.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"></path></svg>
