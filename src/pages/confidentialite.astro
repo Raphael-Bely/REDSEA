@@ -1,6 +1,6 @@
 ---
 import Legal from '../layouts/Legal.astro';
-import { legal, rgpd, brand } from '../content/site';
+import { legal, rgpd, brand, nav } from '../content/site';
 ---
 
 <Legal
@@ -11,6 +11,12 @@ import { legal, rgpd, brand } from '../content/site';
   <p>
     Le responsable du traitement des données collectées sur ce site est {rgpd.controller},
     SIREN {legal.editor.siren}, {legal.editor.address}. Contact : {rgpd.rightsEmail}.
+  </p>
+  <p>
+    Cette politique couvre le présent site. L’application de commande en ligne, accessible par le bouton « {nav.orderLabel} »,
+    traite d’autres données (compte, commandes, messages) : elle a sa propre
+    <a href={`${nav.orderUrl}/#/infos/confidentialite`}>politique de confidentialité</a> et ses
+    <a href={`${nav.orderUrl}/#/infos/cgv`}>conditions générales de vente</a>.
   </p>
 
   <h2>Données collectées et origine</h2>
